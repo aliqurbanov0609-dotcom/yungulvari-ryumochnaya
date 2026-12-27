@@ -4,6 +4,7 @@ import { consoleReducer, initialState, type ConsoleState } from "@/lib/console-s
 const bootEnded: ConsoleState = { ...initialState, screen: "boot", ended: true };
 const introState: ConsoleState = { ...initialState, screen: "intro", ended: false };
 const ready: ConsoleState = { ...initialState, screen: "menu", ended: true };
+const soupPlaying: ConsoleState = { ...initialState, screen: "soup", ended: false };
 
 describe("Console rules", () => {
   it("boot animation plays to the end, freezes, and requires A to proceed to intro", () => {
@@ -47,6 +48,17 @@ describe("Console rules", () => {
     ).toEqual(ready);
   });
 
+  it("selecting Suplar or confirming when Suplar is selected opens soup animation, and B returns to menu", () => {
+    expect(consoleReducer(ready, { type: "select", index: 0 })).toEqual(soupPlaying);
+    expect(consoleReducer(ready, { type: "confirm" })).toEqual(soupPlaying);
+
+    const soupEnded = consoleReducer(soupPlaying, { type: "end", screen: "soup", restart: 0 });
+    expect(soupEnded).toEqual({ ...soupPlaying, ended: true });
+
+    expect(consoleReducer(soupEnded, { type: "reset" })).toEqual(ready);
+    expect(consoleReducer(soupPlaying, { type: "reset" })).toEqual(ready);
+  });
+
   it.each(["boot", "intro", "entry", "menu"] as const)(
     "B restarts and resets selection from %s",
     (screen) => {
@@ -56,7 +68,7 @@ describe("Console rules", () => {
     },
   );
 
-  it.each(["boot", "intro", "entry", "menu"] as const)(
+  it.each(["boot", "intro", "entry", "menu", "soup"] as const)(
     "selection and arrows are locked during %s animation",
     (screen) => {
       const state = { ...initialState, screen };
@@ -80,8 +92,8 @@ describe("Console rules", () => {
     ).toBe(11);
   });
 
-  it("all twelve sections can be selected without opening content", () => {
-    for (let index = 0; index < 12; index++) {
+  it("sections 1..11 can be selected without opening content", () => {
+    for (let index = 1; index < 12; index++) {
       expect(consoleReducer(ready, { type: "select", index })).toEqual({
         ...ready,
         selected: index,
@@ -89,8 +101,11 @@ describe("Console rules", () => {
     }
   });
 
-  it("A confirms without leaving the menu or interrupting entry", () => {
-    expect(consoleReducer(ready, { type: "confirm" })).toEqual(ready);
+  it("A confirms without leaving the menu on sections without content or interrupting entry", () => {
+    expect(consoleReducer({ ...ready, selected: 3 }, { type: "confirm" })).toEqual({
+      ...ready,
+      selected: 3,
+    });
     const entry = { ...initialState, screen: "entry" as const };
     expect(consoleReducer(entry, { type: "confirm" })).toEqual(entry);
   });

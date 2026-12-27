@@ -104,4 +104,45 @@ describe("Console index interactions", () => {
       expect(screen.queryByRole("button", { name: "Продолжить" })).not.toBeInTheDocument();
     });
   });
+
+  it("opens soup_screen when Suplar is clicked and returns to menu on B", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+
+    const { container } = render(<IndexComponent />);
+    const consoleEl = screen.getByTestId("console");
+    const videos = container.querySelectorAll("video");
+    const [bootVideo, , entryVideo, menuVideo, soupVideo] = Array.from(videos);
+
+    fireEvent.ended(bootVideo!);
+    fireEvent.click(screen.getByRole("button", { name: "A — подтвердить" }));
+    fireEvent.click(screen.getByRole("button", { name: "A — подтвердить" }));
+    fireEvent.ended(entryVideo!);
+    fireEvent.ended(menuVideo!);
+
+    await waitFor(() => {
+      expect(consoleEl).toHaveAttribute("data-screen", "menu");
+      expect(consoleEl).toHaveAttribute("data-ended", "true");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Suplar" }));
+    await waitFor(() => {
+      expect(consoleEl).toHaveAttribute("data-screen", "soup");
+      expect(consoleEl).toHaveAttribute("data-ended", "false");
+    });
+
+    fireEvent.ended(soupVideo!);
+    await waitFor(() => {
+      expect(consoleEl).toHaveAttribute("data-ended", "true");
+    });
+    expect(
+      container.querySelector('img.console-still[src="/assets/aistudio/soup_screen_still.png"]'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "B — назад в меню" }));
+    await waitFor(() => {
+      expect(consoleEl).toHaveAttribute("data-screen", "menu");
+      expect(consoleEl).toHaveAttribute("data-ended", "true");
+    });
+  });
 });

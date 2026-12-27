@@ -40,7 +40,12 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const screens = [
+const screens: ReadonlyArray<{
+  name: Screen;
+  src: string;
+  fallbackSrc?: string;
+  poster: string;
+}> = [
   {
     name: "boot",
     src: "/assets/aistudio/screen_0.1_9f21c90b.mp4",
@@ -49,7 +54,13 @@ const screens = [
   { name: "intro", src: intro.url, poster: introPoster.url },
   { name: "entry", src: entry.url, poster: entryPoster.url },
   { name: "menu", src: menu.url, poster: menuPoster.url },
-] as const;
+  {
+    name: "soup",
+    src: "/assets/aistudio/soup_screen.mp4",
+    fallbackSrc: "/assets/aistudio/soup_screen_51be8954.MOV",
+    poster: "/assets/aistudio/soup_screen_poster.png",
+  },
+];
 const rows = [164, 244, 323, 398, 473, 546];
 function rectangle(x: number, y: number, width: number, height: number): CSSProperties {
   return {
@@ -130,7 +141,10 @@ function Index() {
       video.muted = true;
     }
     const active = videos.current[screen];
-    if (!active) return;
+    if (!active || session.current.ended) {
+      active?.pause();
+      return;
+    }
     active.currentTime = 0;
     active.muted = true;
     void active.play().catch((error: unknown) => {
@@ -220,14 +234,14 @@ function Index() {
         data-hydrated={hydrated}
         data-selected={state.selected}
       >
-        {screens.map(({ name, src, poster }) => (
+        {screens.map(({ name, src, fallbackSrc, poster }) => (
           <video
             key={name}
             ref={(node) => {
               if (node) videos.current[name] = node;
             }}
             className={`console-video ${state.screen === name ? "is-active" : ""}`}
-            src={src}
+            src={fallbackSrc ? undefined : src}
             poster={poster}
             preload="auto"
             muted
@@ -242,7 +256,14 @@ function Index() {
                 dispatch({ type: "end", screen: name, restart: session.current.restart });
               }
             }}
-          />
+          >
+            {fallbackSrc ? (
+              <>
+                <source src={src} type="video/mp4" />
+                <source src={fallbackSrc} type="video/quicktime" onError={() => setFailed(name)} />
+              </>
+            ) : null}
+          </video>
         ))}
         {state.screen === "boot" && state.ended && (
           <img className="console-still" src="/assets/aistudio/screen_0.1_still.png" alt="" />
@@ -251,6 +272,9 @@ function Index() {
           <img className="console-still" src={introStill.url} alt="" />
         )}
         {menuReady && <img className="console-still" src={menuStill.url} alt="" />}
+        {state.screen === "soup" && state.ended && (
+          <img className="console-still" src="/assets/aistudio/soup_screen_still.png" alt="" />
+        )}
         <img
           className="preload-still"
           src="/assets/aistudio/screen_0.1_still.png"
@@ -259,6 +283,12 @@ function Index() {
         />
         <img className="preload-still" src={introStill.url} alt="" aria-hidden="true" />
         <img className="preload-still" src={menuStill.url} alt="" aria-hidden="true" />
+        <img
+          className="preload-still"
+          src="/assets/aistudio/soup_screen_still.png"
+          alt=""
+          aria-hidden="true"
+        />
 
         {sections.map((section, index) => (
           <button
@@ -299,7 +329,7 @@ function Index() {
           type="button"
           className="hit-zone action-zone"
           style={rectangle(400, 693, 126, 126)}
-          aria-label="B — начать заново"
+          aria-label={state.screen === "soup" ? "B — назад в меню" : "B — начать заново"}
           onClick={() => act({ type: "reset" })}
         />
 
@@ -329,9 +359,13 @@ function Index() {
                 : "Заставка. A — войти, B — начать заново"
               : state.screen === "entry"
                 ? "Вход"
-                : menuReady
-                  ? `Выбран раздел: ${sections[state.selected] ?? sections[0]}`
-                  : "Анимация меню"}
+                : state.screen === "soup"
+                  ? state.ended
+                    ? "Раздел Suplar: Borş 6 манат, Düşbərə 6 манат. B — назад в меню"
+                    : "Раздел Suplar"
+                  : menuReady
+                    ? `Выбран раздел: ${sections[state.selected] ?? sections[0]}`
+                    : "Анимация меню"}
         </div>
       </div>
     </main>
