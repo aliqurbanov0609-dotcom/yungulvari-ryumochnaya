@@ -48,8 +48,8 @@ const screens: ReadonlyArray<{
 }> = [
   {
     name: "boot",
-    src: "/assets/aistudio/screen_0.1_9f21c90b.mp4",
-    poster: "/assets/aistudio/screen_0.1_poster.png",
+    src: "/assets/aistudio/splash_screen_8df83e80.mp4",
+    poster: "/assets/aistudio/splash_screen_poster.png",
   },
   { name: "intro", src: intro.url, poster: introPoster.url },
   { name: "entry", src: entry.url, poster: entryPoster.url },
@@ -266,7 +266,7 @@ function Index() {
           </video>
         ))}
         {state.screen === "boot" && state.ended && (
-          <img className="console-still" src="/assets/aistudio/screen_0.1_still.png" alt="" />
+          <img className="console-still" src="/assets/aistudio/splash_screen_still.png" alt="" />
         )}
         {state.screen === "intro" && state.ended && (
           <img className="console-still" src={introStill.url} alt="" />
@@ -277,7 +277,7 @@ function Index() {
         )}
         <img
           className="preload-still"
-          src="/assets/aistudio/screen_0.1_still.png"
+          src="/assets/aistudio/splash_screen_still.png"
           alt=""
           aria-hidden="true"
         />

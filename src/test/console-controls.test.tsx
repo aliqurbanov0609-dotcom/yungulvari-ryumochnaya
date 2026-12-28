@@ -47,7 +47,7 @@ describe("Console index interactions", () => {
       expect(consoleEl).toHaveAttribute("data-ended", "true");
     });
     expect(
-      container.querySelector('img.console-still[src="/assets/aistudio/screen_0.1_still.png"]'),
+      container.querySelector('img.console-still[src="/assets/aistudio/splash_screen_still.png"]'),
     ).toBeInTheDocument();
 
     // Russian layout produces key: "ф" with code: "KeyA"
